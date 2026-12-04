@@ -168,6 +168,7 @@ Diagnostics, run from the installed app's binary
 | `--check-leak "<server>"` | Paths of Screen Sharing / Finder files that contain that server's password (never the password) |
 | `--dump-windows` | Screen Sharing's window and element tree; text fields only as lengths |
 | `--render-screenshots <dir>` | The docs screenshots, from synthetic data |
+| `--import < servers.tsv` | Adds servers from tab-separated lines (`name`, `host[:port][ \| note]`, `username`, `password`) after the existing ones; passwords go to the Keychain, text after `\|` to the server's notes. Reads stdin, prints names only; quit VNCBar first |
 
 ## Security model
 

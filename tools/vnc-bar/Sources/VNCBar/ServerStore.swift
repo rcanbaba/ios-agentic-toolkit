@@ -127,7 +127,12 @@ final class ServerStore {
 
     private func loadInfo() {
         if let data = try? Data(contentsOf: infoURL) {
-            infos = (try? JSONDecoder().decode([UUID: ServerInfo].self, from: data)) ?? [:]
+            if let byID = try? JSONDecoder().decode([String: ServerInfo].self, from: data) {
+                infos = Dictionary(uniqueKeysWithValues: byID.compactMap { key, info in UUID(uuidString: key).map { ($0, info) } })
+            } else {
+                // The first version wrote [UUID: ServerInfo], which JSONEncoder encodes as [key, value, ...].
+                infos = (try? JSONDecoder().decode([UUID: ServerInfo].self, from: data)) ?? [:]
+            }
         }
         // Earlier versions kept info in the Keychain: move it to the file once (real data file only,
         // so a test store never takes the user's items).
@@ -151,7 +156,8 @@ final class ServerStore {
         try FileManager.default.createDirectory(at: infoURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try encoder.encode(infos).write(to: infoURL, options: .atomic)
+        let byID = Dictionary(uniqueKeysWithValues: infos.map { ($0.key.uuidString, $0.value) })
+        try encoder.encode(byID).write(to: infoURL, options: .atomic)
         try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: infoURL.path)
     }
 
