@@ -15,15 +15,19 @@ enum Screenshots {
             Server(name: "Release Mac", host: "203.0.113.20", port: 5900, username: "release"),
             Server(name: "Device Lab", host: "198.51.100.7", port: 15950, username: "qa"),
         ]
-        let seed = ServerStore(fileURL: file, passwordIDs: [])
+        let seed = ServerStore(fileURL: file, passwordIDs: [], demoInfo: [:])
         for server in demo { try? seed.save(server, password: nil) }
-        let store = ServerStore(fileURL: file, passwordIDs: Set(demo.dropLast().map(\.id)))
+        let info = ServerInfo(appleAccount: "build-mac@example.com", applePassword: "not-a-real-password",
+                              phone: "+1 555 0100", notes: "Xcode 26 and the iOS 26 simulators installed.\nAsk the lab owner before updating macOS.")
+        let store = ServerStore(fileURL: file, passwordIDs: Set(demo.dropLast().map(\.id)),
+                                demoInfo: [demo[0].id: info, demo[2].id: ServerInfo(notes: "Release signing only.")])
         let accessibility = Accessibility(isTrusted: true)
 
         let screens: [(String, AnyView)] = [
             ("servers", AnyView(PopoverView(store: store, accessibility: accessibility, connect: { _ in }, typePassword: { _ in }))),
-            ("editor", AnyView(ServerEditor(store: store, target: .existing(store.servers[0]), done: {}).padding().frame(width: 380))),
-            ("settings", AnyView(SettingsView(done: {}).padding().frame(width: 380))),
+            ("editor", AnyView(ServerEditor(store: store, target: .existing(store.servers[0]), done: {}).padding().frame(width: 400))),
+            ("settings", AnyView(SettingsView(done: {}).padding().frame(width: 400))),
+            ("info", AnyView(ServerInfoView(store: store, server: store.servers[0], done: {}).padding().frame(width: 400))),
         ]
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

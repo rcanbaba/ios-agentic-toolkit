@@ -8,6 +8,7 @@ import Observation
 final class ServerStore {
     private(set) var servers: [Server] = []
     private(set) var withPassword: Set<UUID> = []
+    private(set) var withInfo: Set<UUID> = []
     private(set) var loadError: String?
     let fileURL: URL
 
@@ -21,14 +22,18 @@ final class ServerStore {
             .appendingPathComponent("VNCBar/servers.json")
     }
 
-    /// `passwordIDs` replaces the Keychain lookup (synthetic screenshots).
-    init(fileURL: URL = ServerStore.defaultURL, passwordIDs: Set<UUID>? = nil) {
+    /// Synthetic data for screenshots: `passwordIDs` and `demoInfo` replace the Keychain entirely.
+    private var demoInfo: [UUID: ServerInfo]?
+
+    init(fileURL: URL = ServerStore.defaultURL, passwordIDs: Set<UUID>? = nil, demoInfo: [UUID: ServerInfo]? = nil) {
         self.fileURL = fileURL
+        self.demoInfo = demoInfo
         load(passwordIDs: passwordIDs)
     }
 
     func load(passwordIDs: Set<UUID>? = nil) {
         withPassword = passwordIDs ?? Keychain.idsWithPassword()
+        withInfo = demoInfo.map { Set($0.keys) } ?? Keychain.ids(service: Keychain.infoService)
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
         do {
             servers = try JSONDecoder().decode(File.self, from: Data(contentsOf: fileURL)).servers
@@ -100,6 +105,28 @@ final class ServerStore {
         servers = updated
         Keychain.deletePassword(for: server.id)
         withPassword.remove(server.id)
+        Keychain.delete(server.id, service: Keychain.infoService)
+        withInfo.remove(server.id)
+    }
+
+    /// The server's info from the Keychain (empty if none).
+    func info(for id: UUID) -> ServerInfo {
+        if let demoInfo { return demoInfo[id] ?? ServerInfo() }
+        guard let data = Keychain.data(for: id, service: Keychain.infoService) else { return ServerInfo() }
+        return (try? JSONDecoder().decode(ServerInfo.self, from: data)) ?? ServerInfo()
+    }
+
+    /// Saves the info in the Keychain; empty info removes the item.
+    func saveInfo(_ info: ServerInfo, for server: Server) throws {
+        if demoInfo != nil {
+            demoInfo?[server.id] = info
+        } else if info.isEmpty {
+            Keychain.delete(server.id, service: Keychain.infoService)
+        } else {
+            try Keychain.setData(try JSONEncoder().encode(info), for: server.id,
+                                 label: "VNCBar info: \(server.name)", service: Keychain.infoService)
+        }
+        if info.isEmpty { withInfo.remove(server.id) } else { withInfo.insert(server.id) }
     }
 
     private func write(_ servers: [Server]) throws {

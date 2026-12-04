@@ -52,3 +52,15 @@ struct ParsedAddress: Equatable, Sendable {
         s.flatMap { $0.isEmpty ? nil : $0 }
     }
 }
+
+/// Notes kept with a server: the remote Mac's Apple account, phone, anything else. Stored only in
+/// the Keychain as one item (notes can hold secrets too); never in `servers.json`, so tools that
+/// read the server list never see it.
+struct ServerInfo: Codable, Equatable, Sendable {
+    var appleAccount = ""
+    var applePassword = ""
+    var phone = ""
+    var notes = ""
+
+    var isEmpty: Bool { self == ServerInfo() }
+}

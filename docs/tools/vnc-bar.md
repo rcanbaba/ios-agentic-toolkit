@@ -95,6 +95,17 @@ delay, delay between keys, launch at login.
 </td>
 </tr>
 <tr>
+<td colspan="3" valign="top">
+
+**Info.** The ⓘ next to each server opens its notes: the remote Mac's Apple
+account and password, a phone number, free text. Every field has a copy
+button; a copied password is marked concealed for clipboard managers and
+cleared after 60 seconds. The icon is filled when a server has notes. All of
+it is stored in the Keychain, never in `servers.json`.
+
+</td>
+</tr>
+<tr>
 <td valign="top">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/vnc-bar/editor-dark.png">
@@ -111,6 +122,14 @@ delay, delay between keys, launch at login.
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/vnc-bar/settings-dark.png">
   <img src="images/vnc-bar/settings-light.png" alt="Settings">
+</picture>
+</td>
+</tr>
+<tr>
+<td colspan="3" align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/vnc-bar/info-dark.png">
+  <img src="images/vnc-bar/info-light.png" width="380" alt="A server's info: Apple account, password, phone, notes">
 </picture>
 </td>
 </tr>
@@ -137,7 +156,7 @@ and resets the Accessibility permission each time.
 
 | From | How |
 |---|---|
-| Menu bar | **Connect**, **Password**, ✏️ to edit, ⚙️ for settings |
+| Menu bar | **Connect**, **Password**, ✏️ to edit, ⓘ for the server's info, ⚙️ for settings |
 | Anywhere | ⌃⌥P while a Screen Sharing window is in front |
 | Shell or other tools | `open "vncbar://connect/Build%20Mac%201"`, `open "vncbar://type/Build%20Mac%201"` |
 | Claude Code | `/remote-mac list`, `/remote-mac connect build mac 1`, or just ask |
@@ -156,6 +175,7 @@ Diagnostics, run from the installed app's binary
 | Concern | Rule |
 |---|---|
 | Where passwords live | Only the Keychain (generic password, service = bundle id, account = server id). Never in `servers.json`, the URL scheme, logs, alerts or output. |
+| Server info (Apple account, its password, phone, notes) | One Keychain item per server under a separate service (`<bundle id>.info`), never in `servers.json`, so the `remote-mac` skill and anything else reading the file never see it. Copied passwords are concealed from clipboard managers and cleared after 60 s. |
 | Screen Sharing's own records | The `vnc://` URL carries no password, because Screen Sharing stores the URL it was opened with in plaintext (see lessons) |
 | Typing into the wrong place | Typing stops the moment the target window is no longer focused. After Connect, nothing is typed unless a **new** session window appeared, so an already logged-in session never receives a password. |
 | The URL scheme | Any app or web page can open `vncbar://`. `type` therefore types only into that server's own window, never into whatever is focused. |

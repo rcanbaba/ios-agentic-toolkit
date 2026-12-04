@@ -6,6 +6,7 @@ struct PopoverView: View {
     let connect: (Server) -> Void
     let typePassword: (Server) -> Void
     @State private var editing: EditTarget?
+    @State private var showingInfo: Server?
 
     @State private var showingSettings = false
 
@@ -18,6 +19,8 @@ struct PopoverView: View {
         Group {
             if let editing {
                 ServerEditor(store: store, target: editing) { self.editing = nil }
+            } else if let showingInfo {
+                ServerInfoView(store: store, server: showingInfo) { self.showingInfo = nil }
             } else if showingSettings {
                 SettingsView { showingSettings = false }
             } else {
@@ -25,7 +28,7 @@ struct PopoverView: View {
             }
         }
         .padding()
-        .frame(width: 380)
+        .frame(width: 400)
     }
 
     private var list: some View {
@@ -60,8 +63,9 @@ struct PopoverView: View {
                     VStack(spacing: 0) {
                         ForEach(store.servers) { server in
                             ServerRow(server: server, hasPassword: store.withPassword.contains(server.id),
+                                      hasInfo: store.withInfo.contains(server.id),
                                       connect: { connect(server) }, typePassword: { typePassword(server) },
-                                      edit: { editing = .existing(server) })
+                                      edit: { editing = .existing(server) }, showInfo: { showingInfo = server })
                             if server.id != store.servers.last?.id { Divider() }
                         }
                     }
@@ -81,9 +85,11 @@ struct PopoverView: View {
 private struct ServerRow: View {
     let server: Server
     let hasPassword: Bool
+    let hasInfo: Bool
     let connect: () -> Void
     let typePassword: () -> Void
     let edit: () -> Void
+    let showInfo: () -> Void
 
     var body: some View {
         HStack(spacing: 8) {
@@ -101,6 +107,9 @@ private struct ServerRow: View {
             Button(action: edit) { Image(systemName: "pencil") }
                 .buttonStyle(.borderless)
                 .help("Edit")
+            Button(action: showInfo) { Image(systemName: hasInfo ? "info.circle.fill" : "info.circle") }
+                .buttonStyle(.borderless)
+                .help("Info: Apple account, phone, notes")
         }
         .padding(.vertical, 6)
     }
