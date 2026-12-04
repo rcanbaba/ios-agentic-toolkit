@@ -43,7 +43,7 @@ struct PopoverView: View {
             }
             if !accessibility.isTrusted {
                 HStack {
-                    Label("Typing passwords needs the Accessibility permission.", systemImage: "hand.raised")
+                    Label("Password and auto-login type into Screen Sharing; that needs the Accessibility permission.", systemImage: "hand.raised")
                         .font(.caption)
                     Spacer()
                     Button("Grant…") { accessibility.request() }
