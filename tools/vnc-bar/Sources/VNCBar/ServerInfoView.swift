@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 /// Notes for one server (Apple account, its password, phone, free text), each copyable.
-/// Everything is kept in the Keychain; see `ServerInfo`.
+/// Stored in `info.json`; see `ServerInfo`.
 struct ServerInfoView: View {
     let store: ServerStore
     let server: Server
@@ -10,7 +10,6 @@ struct ServerInfoView: View {
 
     @State private var info: ServerInfo
     @State private var saved: ServerInfo
-    @State private var revealPassword = false
     @State private var copied: String?
     @State private var error: String?
 
@@ -34,21 +33,8 @@ struct ServerInfoView: View {
                 row("Apple account", value: info.appleAccount) {
                     TextField("Apple account", text: $info.appleAccount, prompt: Text("name@example.com"))
                 }
-                row("Apple password", value: info.applePassword, secret: true) {
-                    HStack(spacing: 4) {
-                        Group {
-                            if revealPassword {
-                                TextField("Apple password", text: $info.applePassword)
-                            } else {
-                                SecureField("Apple password", text: $info.applePassword)
-                            }
-                        }
-                        Button { revealPassword.toggle() } label: {
-                            Image(systemName: revealPassword ? "eye.slash" : "eye")
-                        }
-                        .buttonStyle(.borderless)
-                        .help(revealPassword ? "Hide" : "Show")
-                    }
+                row("Apple password", value: info.applePassword) {
+                    TextField("Apple password", text: $info.applePassword)
                 }
                 row("Phone", value: info.phone) {
                     TextField("Phone", text: $info.phone, prompt: Text("+1 555 0100"))
@@ -73,7 +59,7 @@ struct ServerInfoView: View {
             } else if let copied {
                 Text("\(copied) copied").font(.caption).foregroundStyle(.secondary)
             } else {
-                Text("Stored only in your Keychain.").font(.caption).foregroundStyle(.secondary)
+                Text("Saved on this Mac, not in the server list.").font(.caption).foregroundStyle(.secondary)
             }
             HStack {
                 Spacer()
@@ -83,24 +69,24 @@ struct ServerInfoView: View {
         }
     }
 
-    private func row<Field: View>(_ label: String, value: String, secret: Bool = false,
-                                  @ViewBuilder field: () -> Field) -> some View {
+    private func row<Field: View>(_ label: String, value: String, @ViewBuilder field: () -> Field) -> some View {
         HStack(spacing: 6) {
             field()
-            copyButton(label, value: value, secret: secret)
+            copyButton(label, value: value)
         }
     }
 
-    private func copyButton(_ label: String, value: String, secret: Bool = false) -> some View {
-        Button { copy(label, value, secret: secret) } label: { Image(systemName: "doc.on.doc") }
+    private func copyButton(_ label: String, value: String) -> some View {
+        Button { copy(label, value) } label: { Image(systemName: "doc.on.doc") }
             .buttonStyle(.borderless)
             .disabled(value.isEmpty)
             .help("Copy \(label.lowercased())")
     }
 
-    private func copy(_ label: String, _ value: String, secret: Bool) {
-        Clipboard.copy(value, secret: secret)
-        copied = secret ? "\(label) (clears in 60 s)" : label
+    private func copy(_ label: String, _ value: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(value, forType: .string)
+        copied = label
     }
 
     private func save() {
@@ -112,27 +98,6 @@ struct ServerInfoView: View {
             done()
         } catch {
             self.error = error.localizedDescription
-        }
-    }
-}
-
-enum Clipboard {
-    /// Marks the item as a password for clipboard managers (nspasteboard.org convention).
-    private static let concealed = NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType")
-    static let secretLifetime: TimeInterval = 60
-
-    /// Copies `value`; a secret is marked concealed and removed after `secretLifetime` seconds,
-    /// unless something else was copied since.
-    @MainActor
-    static func copy(_ value: String, secret: Bool) {
-        let board = NSPasteboard.general
-        board.clearContents()
-        board.setString(value, forType: .string)
-        guard secret else { return }
-        board.setString("", forType: concealed)
-        let change = board.changeCount
-        DispatchQueue.main.asyncAfter(deadline: .now() + secretLifetime) {
-            if board.changeCount == change { board.clearContents() }
         }
     }
 }

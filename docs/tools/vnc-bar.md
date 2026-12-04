@@ -98,10 +98,9 @@ delay, delay between keys, launch at login.
 <td colspan="3" valign="top">
 
 **Info.** The ⓘ next to each server opens its notes: the remote Mac's Apple
-account and password, a phone number, free text. Every field has a copy
-button; a copied password is marked concealed for clipboard managers and
-cleared after 60 seconds. The icon is filled when a server has notes. All of
-it is stored in the Keychain, never in `servers.json`.
+account and password, a phone number, free text, each with a copy button.
+The icon is filled when a server has notes. They are saved in `info.json`
+next to the server list (readable only by you), not in `servers.json`.
 
 </td>
 </tr>
@@ -175,7 +174,7 @@ Diagnostics, run from the installed app's binary
 | Concern | Rule |
 |---|---|
 | Where passwords live | Only the Keychain (generic password, service = bundle id, account = server id). Never in `servers.json`, the URL scheme, logs, alerts or output. |
-| Server info (Apple account, its password, phone, notes) | One Keychain item per server under a separate service (`<bundle id>.info`), never in `servers.json`, so the `remote-mac` skill and anything else reading the file never see it. Copied passwords are concealed from clipboard managers and cleared after 60 s. |
+| Server info (Apple account and its password, phone, notes) | Not treated as a secret (the user's choice): plain text in `info.json`, file mode 600, but never in `servers.json`, so the `remote-mac` skill and anything else reading the server list never see it. |
 | Screen Sharing's own records | The `vnc://` URL carries no password, because Screen Sharing stores the URL it was opened with in plaintext (see lessons) |
 | Typing into the wrong place | Typing stops the moment the target window is no longer focused. After Connect, nothing is typed unless a **new** session window appeared, so an already logged-in session never receives a password. |
 | The URL scheme | Any app or web page can open `vncbar://`. `type` therefore types only into that server's own window, never into whatever is focused. |
@@ -231,3 +230,4 @@ Diagnostics, run from the installed app's binary
 | ⌘V did nothing in the popover's text fields | An accessory app needs a main menu with an Edit menu for the standard shortcuts |
 | Signing by name failed: several certificates share one "Apple Development" label | The build picks the identity by SHA-1 |
 | The keyboard-layout API aborted when tests ran it off the main thread | Key mapping runs on the main actor |
+| The Accessibility permission disappeared after a rebuild: with several "Apple Development" certificates, "the first one" changed and the signature with it | The build remembers its identity in a local, gitignored `.signing-identity` |

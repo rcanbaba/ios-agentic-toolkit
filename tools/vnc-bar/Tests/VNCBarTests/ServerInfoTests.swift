@@ -7,8 +7,8 @@ struct ServerInfoTests {
     let file = FileManager.default.temporaryDirectory
         .appendingPathComponent("vncbar-tests-\(UUID().uuidString)/servers.json")
 
-    @Test func infoNeverReachesTheServerFile() throws {
-        let store = ServerStore(fileURL: file, passwordIDs: [], demoInfo: [:])
+    @Test func infoIsSavedApartFromTheServerFile() throws {
+        let store = ServerStore(fileURL: file, passwordIDs: [])
         let server = Server(name: "Build 1", host: "203.0.113.10", username: "alex")
         try store.save(server, password: nil)
         let info = ServerInfo(appleAccount: "a@example.com", applePassword: "secret-value", phone: "+1 555 0100", notes: "n")
@@ -19,6 +19,12 @@ struct ServerInfoTests {
         let json = try String(contentsOf: file, encoding: .utf8)
         #expect(!json.contains("secret-value"))
         #expect(!json.contains("a@example.com"))
+
+        let reopened = ServerStore(fileURL: file, passwordIDs: [])
+        #expect(reopened.info(for: server.id) == info)
+        let infoFile = file.deletingLastPathComponent().appendingPathComponent("info.json").path
+        let mode = try FileManager.default.attributesOfItem(atPath: infoFile)[.posixPermissions] as? Int
+        #expect(mode == 0o600)
     }
 
     @Test func emptyInfoIsRemoved() throws {

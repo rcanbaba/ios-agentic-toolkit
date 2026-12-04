@@ -2,9 +2,11 @@
 # Build VNCBar.app (release), sign it, and with --install copy it to ~/Applications and launch it.
 #
 # Usage: tools/vnc-bar/build.sh [--install]
-# Signing identity: $CODESIGN_IDENTITY (name or SHA-1), else the first valid "Apple Development" identity in the
-# keychain, else ad-hoc. Ad-hoc signatures change on every build, which resets the Accessibility
-# permission and makes the Keychain ask again, so a real identity is strongly preferred.
+# Signing identity: $CODESIGN_IDENTITY (name or SHA-1), else the one remembered in .signing-identity
+# (local, gitignored), else the first valid "Apple Development" identity in the keychain, which is then
+# remembered, else ad-hoc. The Accessibility permission follows the signing certificate: with several
+# certificates "the first one" can change between builds and silently revoke the permission, so the
+# choice is pinned. Ad-hoc signatures change on every build, so a real identity is strongly preferred.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -56,8 +58,19 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 PLIST
 
 # By SHA-1 hash: several certificates often share one "Apple Development: <name>" label.
-IDENTITY=${CODESIGN_IDENTITY:-$(security find-identity -v -p codesigning \
-    | awk '/"Apple Development/ {print $2; exit}')}
+VALID=$(security find-identity -v -p codesigning)
+IDENTITY=${CODESIGN_IDENTITY:-}
+if [[ -z $IDENTITY && -f .signing-identity ]]; then
+    IDENTITY=$(cat .signing-identity)
+    if ! grep -q "$IDENTITY" <<<"$VALID"; then
+        echo "warning: the remembered signing identity is no longer valid; picking a new one" >&2
+        IDENTITY=
+    fi
+fi
+if [[ -z $IDENTITY ]]; then
+    IDENTITY=$(awk '/"Apple Development/ {print $2; exit}' <<<"$VALID")
+    [[ -n $IDENTITY ]] && echo "$IDENTITY" > .signing-identity
+fi
 if [[ -z $IDENTITY ]]; then
     echo "warning: no Apple Development identity; signing ad-hoc (Accessibility must be re-granted after every build)" >&2
     IDENTITY=-

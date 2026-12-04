@@ -1,8 +1,8 @@
 import Foundation
 import Security
 
-/// Generic-password items, account = the server id. Login passwords use service = the bundle id;
-/// server info (Apple account, phone, notes) uses `infoService`, so the two never mix.
+/// Generic-password items: service = the bundle id, account = the server id.
+/// `infoService` held server info in earlier versions; it is only read to move it to `info.json`.
 enum Keychain {
     static let service = Bundle.main.bundleIdentifier ?? "io.github.rcanbaba.VNCBar"
     static let infoService = service + ".info"

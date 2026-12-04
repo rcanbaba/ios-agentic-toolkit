@@ -8,7 +8,6 @@ import Observation
 final class ServerStore {
     private(set) var servers: [Server] = []
     private(set) var withPassword: Set<UUID> = []
-    private(set) var withInfo: Set<UUID> = []
     private(set) var loadError: String?
     let fileURL: URL
 
@@ -22,18 +21,24 @@ final class ServerStore {
             .appendingPathComponent("VNCBar/servers.json")
     }
 
-    /// Synthetic data for screenshots: `passwordIDs` and `demoInfo` replace the Keychain entirely.
-    private var demoInfo: [UUID: ServerInfo]?
+    /// Server info (Apple account, phone, notes) lives in `info.json` next to the server list, not in
+    /// `servers.json`: tools that read the server list (the remote-mac skill) never see it.
+    private var infos: [UUID: ServerInfo] = [:]
+    private let infoURL: URL
+    private let persistInfo: Bool
 
+    /// `passwordIDs` replaces the Keychain lookup and `demoInfo` the info file (synthetic screenshots, tests).
     init(fileURL: URL = ServerStore.defaultURL, passwordIDs: Set<UUID>? = nil, demoInfo: [UUID: ServerInfo]? = nil) {
         self.fileURL = fileURL
-        self.demoInfo = demoInfo
+        infoURL = fileURL.deletingLastPathComponent().appendingPathComponent("info.json")
+        persistInfo = demoInfo == nil
+        infos = demoInfo ?? [:]
         load(passwordIDs: passwordIDs)
     }
 
     func load(passwordIDs: Set<UUID>? = nil) {
         withPassword = passwordIDs ?? Keychain.idsWithPassword()
-        withInfo = demoInfo.map { Set($0.keys) } ?? Keychain.ids(service: Keychain.infoService)
+        if persistInfo { loadInfo() }
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
         do {
             servers = try JSONDecoder().decode(File.self, from: Data(contentsOf: fileURL)).servers
@@ -105,28 +110,49 @@ final class ServerStore {
         servers = updated
         Keychain.deletePassword(for: server.id)
         withPassword.remove(server.id)
-        Keychain.delete(server.id, service: Keychain.infoService)
-        withInfo.remove(server.id)
+        if infos[server.id] != nil { try saveInfo(ServerInfo(), for: server) }
     }
 
-    /// The server's info from the Keychain (empty if none).
-    func info(for id: UUID) -> ServerInfo {
-        if let demoInfo { return demoInfo[id] ?? ServerInfo() }
-        guard let data = Keychain.data(for: id, service: Keychain.infoService) else { return ServerInfo() }
-        return (try? JSONDecoder().decode(ServerInfo.self, from: data)) ?? ServerInfo()
-    }
+    var withInfo: Set<UUID> { Set(infos.filter { !$0.value.isEmpty }.keys) }
 
-    /// Saves the info in the Keychain; empty info removes the item.
+    func info(for id: UUID) -> ServerInfo { infos[id] ?? ServerInfo() }
+
+    /// Saves the info; empty info removes the entry.
     func saveInfo(_ info: ServerInfo, for server: Server) throws {
-        if demoInfo != nil {
-            demoInfo?[server.id] = info
-        } else if info.isEmpty {
-            Keychain.delete(server.id, service: Keychain.infoService)
-        } else {
-            try Keychain.setData(try JSONEncoder().encode(info), for: server.id,
-                                 label: "VNCBar info: \(server.name)", service: Keychain.infoService)
+        var updated = infos
+        updated[server.id] = info.isEmpty ? nil : info
+        if persistInfo { try writeInfo(updated) }
+        infos = updated
+    }
+
+    private func loadInfo() {
+        if let data = try? Data(contentsOf: infoURL) {
+            infos = (try? JSONDecoder().decode([UUID: ServerInfo].self, from: data)) ?? [:]
         }
-        if info.isEmpty { withInfo.remove(server.id) } else { withInfo.insert(server.id) }
+        // Earlier versions kept info in the Keychain: move it to the file once (real data file only,
+        // so a test store never takes the user's items).
+        guard fileURL == ServerStore.defaultURL else { return }
+        let legacy = Keychain.ids(service: Keychain.infoService)
+        guard !legacy.isEmpty else { return }
+        var updated = infos
+        for id in legacy where updated[id] == nil {
+            if let data = Keychain.data(for: id, service: Keychain.infoService),
+               let info = try? JSONDecoder().decode(ServerInfo.self, from: data) {
+                updated[id] = info
+            }
+        }
+        if (try? writeInfo(updated)) != nil {
+            infos = updated
+            legacy.forEach { Keychain.delete($0, service: Keychain.infoService) }
+        }
+    }
+
+    private func writeInfo(_ infos: [UUID: ServerInfo]) throws {
+        try FileManager.default.createDirectory(at: infoURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try encoder.encode(infos).write(to: infoURL, options: .atomic)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: infoURL.path)
     }
 
     private func write(_ servers: [Server]) throws {

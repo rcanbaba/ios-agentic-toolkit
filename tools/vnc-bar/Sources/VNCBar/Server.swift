@@ -53,9 +53,8 @@ struct ParsedAddress: Equatable, Sendable {
     }
 }
 
-/// Notes kept with a server: the remote Mac's Apple account, phone, anything else. Stored only in
-/// the Keychain as one item (notes can hold secrets too); never in `servers.json`, so tools that
-/// read the server list never see it.
+/// Notes kept with a server: the remote Mac's Apple account and its password, phone, anything else.
+/// Stored in `info.json`, never in `servers.json`, so tools that read the server list never see it.
 struct ServerInfo: Codable, Equatable, Sendable {
     var appleAccount = ""
     var applePassword = ""
