@@ -25,6 +25,8 @@ enum Screenshots {
 
         let screens: [(String, AnyView)] = [
             ("servers", AnyView(PopoverView(store: store, accessibility: accessibility, connect: { _ in }, typePassword: { _ in }))),
+            ("reorder", AnyView(PopoverView(store: store, accessibility: accessibility, connect: { _ in }, typePassword: { _ in },
+                                            reordering: true))),
             ("editor", AnyView(ServerEditor(store: store, target: .existing(store.servers[0]), done: {}).padding().frame(width: 400))),
             ("settings", AnyView(SettingsView(done: {}).padding().frame(width: 400))),
             ("info", AnyView(ServerInfoView(store: store, server: store.servers[0], done: {}).padding().frame(width: 400))),

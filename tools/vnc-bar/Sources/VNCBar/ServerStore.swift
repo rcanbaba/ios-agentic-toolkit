@@ -80,6 +80,15 @@ final class ServerStore {
         servers = updated
     }
 
+    /// Reorders the list (the popover shows servers in this order).
+    func move(fromOffsets source: IndexSet, toOffset destination: Int) throws {
+        var updated = servers
+        updated.move(fromOffsets: source, toOffset: destination)
+        guard updated != servers else { return }
+        try write(updated)
+        servers = updated
+    }
+
     /// Remembers the title of the Screen Sharing window that `id` opened (or clears it with nil).
     func setWindowTitle(_ title: String?, for id: UUID) throws {
         guard let index = servers.firstIndex(where: { $0.id == id }), servers[index].windowTitle != title else { return }

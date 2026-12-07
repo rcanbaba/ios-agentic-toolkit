@@ -9,6 +9,8 @@ struct PopoverView: View {
     @State private var showingInfo: Server?
 
     @State private var showingSettings = false
+    @State var reordering = false
+    @State private var moveError: String?
 
     enum EditTarget: Equatable {
         case new
@@ -36,10 +38,18 @@ struct PopoverView: View {
             HStack {
                 Text("VNCBar").font(.headline)
                 Spacer()
-                Button { showingSettings = true } label: { Image(systemName: "gearshape") }
-                    .help("Settings")
-                Button { editing = .new } label: { Image(systemName: "plus") }
-                    .help("Add a server")
+                if reordering {
+                    Button("Done") { reordering = false }
+                        .keyboardShortcut(.defaultAction)
+                } else {
+                    Button { reordering = true } label: { Image(systemName: "arrow.up.arrow.down") }
+                        .help("Change the order")
+                        .disabled(store.servers.count < 2)
+                    Button { showingSettings = true } label: { Image(systemName: "gearshape") }
+                        .help("Settings")
+                    Button { editing = .new } label: { Image(systemName: "plus") }
+                        .help("Add a server")
+                }
             }
             if !accessibility.isTrusted {
                 HStack {
@@ -54,7 +64,12 @@ struct PopoverView: View {
             if let error = store.loadError {
                 Text(error).font(.caption).foregroundStyle(.red)
             }
-            if store.servers.isEmpty {
+            if let moveError {
+                Text(moveError).font(.caption).foregroundStyle(.red)
+            }
+            if reordering {
+                reorderList
+            } else if store.servers.isEmpty {
                 Text("No servers yet. Add one with +.")
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, minHeight: 80)
@@ -79,6 +94,56 @@ struct PopoverView: View {
                 Spacer()
                 Button("Quit") { NSApplication.shared.terminate(nil) }
             }
+        }
+    }
+}
+
+extension PopoverView {
+    /// Drag a row, or use its arrows; every move is saved at once.
+    private var reorderList: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Drag servers, or use the arrows.").font(.caption).foregroundStyle(.secondary)
+            List {
+                ForEach(Array(store.servers.enumerated()), id: \.element.id) { index, server in
+                    HStack(spacing: 8) {
+                        Image(systemName: "line.3.horizontal").foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(server.name).fontWeight(.medium).lineLimit(1)
+                            Text(server.address).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                        Spacer()
+                        Button { move(index, by: -1) } label: { Image(systemName: "chevron.up") }
+                            .buttonStyle(.borderless)
+                            .disabled(index == 0)
+                            .help("Move up")
+                        Button { move(index, by: 1) } label: { Image(systemName: "chevron.down") }
+                            .buttonStyle(.borderless)
+                            .disabled(index == store.servers.count - 1)
+                            .help("Move down")
+                    }
+                    .padding(.vertical, 2)
+                }
+                .onMove { source, destination in apply { try store.move(fromOffsets: source, toOffset: destination) } }
+            }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .frame(height: min(CGFloat(store.servers.count) * 44 + 8, 420))
+        }
+    }
+
+    private func move(_ index: Int, by step: Int) {
+        let target = index + step
+        guard store.servers.indices.contains(target) else { return }
+        // `move(toOffset:)` counts the destination before removal, so moving down needs one more.
+        apply { try store.move(fromOffsets: [index], toOffset: step > 0 ? target + 1 : target) }
+    }
+
+    private func apply(_ change: () throws -> Void) {
+        do {
+            try change()
+            moveError = nil
+        } catch {
+            moveError = "Could not save the order: \(error.localizedDescription)"
         }
     }
 }

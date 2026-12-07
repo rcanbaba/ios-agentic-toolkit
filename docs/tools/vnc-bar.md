@@ -75,7 +75,7 @@ sequenceDiagram
 <tr>
 <td width="33%" valign="top">
 
-**Servers.** Add, edit and delete. Paste a whole `vnc://user:pass@host:port`
+**Servers.** Add, edit, delete and reorder. Paste a whole `vnc://user:pass@host:port`
 into the host field: it is split into the fields, and the password goes to
 the password field. Window titles learned on connect can be forgotten.
 
@@ -155,7 +155,7 @@ and resets the Accessibility permission each time.
 
 | From | How |
 |---|---|
-| Menu bar | **Connect**, **Password**, ✏️ to edit, ⓘ for the server's info, ⚙️ for settings |
+| Menu bar | **Connect**, **Password**, ✏️ to edit, ⓘ for the server's info, ↑↓ to change the order (drag rows or use their arrows), ⚙️ for settings |
 | Anywhere | ⌃⌥P while a Screen Sharing window is in front |
 | Shell or other tools | `open "vncbar://connect/Build%20Mac%201"`, `open "vncbar://type/Build%20Mac%201"` |
 | Claude Code | `/remote-mac list`, `/remote-mac connect build mac 1`, or just ask |
