@@ -69,6 +69,7 @@ struct PopoverView: View {
                             if server.id != store.servers.last?.id { Divider() }
                         }
                     }
+                    .padding(.trailing, 14)  // a gutter for the scroller, so it never covers the row buttons
                 }
                 .frame(maxHeight: 420)
                 .fixedSize(horizontal: false, vertical: true)
