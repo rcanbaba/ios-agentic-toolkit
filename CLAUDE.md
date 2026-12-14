@@ -8,7 +8,8 @@ A Claude Code **plugin** (not an iOS app): a general iOS toolkit made of
 multiple workflows (crash, UI, release, ...). It is used from *other* iOS
 repositories (`/plugin install` or `claude --plugin-dir <this repo>`). This
 repo is where the toolkit is developed. Crash, design-system, app-migration,
-app-port, UI implementation, visual review and app-divergence workflows are implemented; the "Planned" rows in the README workflow table are
+app-port, UI implementation, visual review, app-divergence and Sign in with Apple
+for websites workflows are implemented; the "Planned" rows in the README workflow table are
 intentionally unbuilt. `tools/` holds native helper apps (VNCBar) with thin
 skills that trigger them; their docs go in `docs/tools/<tool>.md`.
 
@@ -134,6 +135,15 @@ Workflow-specific design, usage, decisions and lessons go in
 - Changing a script's behavior means updating the skill, the fixture and
   `evals/app-divergence/expected/` (`run.sh --update`), with a fixture case
   for every defect fixed.
+
+## Sign in with Apple for websites: how the parts connect
+
+- `skills/sign-in-with-apple-web/SKILL.md`: guided setup in the Apple
+  Developer portal; the user clicks, the skill plans, checks screenshots and
+  writes handoffs. No script, schema or eval yet (see the workflow doc's
+  Design decisions).
+- Never handle a `.p8`; real Team IDs, Key IDs, bundle IDs and domains
+  never enter the repo, examples use synthetic values.
 
 ## VNCBar tool: how the parts connect
 

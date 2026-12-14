@@ -1,7 +1,7 @@
 # ios-agentic-toolkit
 
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-D97757)](https://docs.claude.com/en/docs/claude-code/plugins)
-[![Workflows](https://img.shields.io/badge/workflows-7%20implemented-2E7D32)](#workflows)
+[![Workflows](https://img.shields.io/badge/workflows-8%20implemented-2E7D32)](#workflows)
 [![iOS](https://img.shields.io/badge/iOS-Swift%20%C2%B7%20SwiftUI-0A84FF)](#workflows)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
@@ -27,6 +27,7 @@ refined by grading real runs.
 | [SwiftUI UI Implementation](docs/workflows/ui-implementation.md) | New screens on the design-system contract and generated tokens, inside the existing architecture: an approved element → token plan, then a deterministic token-usage gate, the build and simulator screenshots | **Implemented**, derived from a real port |
 | [Visual Review](docs/workflows/visual-review.md) | Read-only review of implemented screens from simulator screenshots: deterministic capture, token-usage and palette evidence, an independent reviewer citing design-system and mobile UX rules, a validated triage list fed back to implementation | **Implemented**, derived from a real port |
 | [App Divergence](docs/workflows/app-divergence.md) | Turns a ported fork into its own codebase without changing behavior: a new vocabulary, verified renames, file splits and refactors checked by independent reviewers, backend renames as data, and similarity to the original measured without file pairing | **Implemented**, derived from a real fork |
+| [Sign in with Apple for Websites](docs/workflows/sign-in-with-apple-web.md) | Guided Apple Developer portal setup for web login: one primary App ID and key per brand, a Services ID per site, return URLs taken from the redirect URI the web app sends, each screen checked, and a handoff per web team; the `.p8` never passes through the agent | **Implemented**, derived from a real setup |
 | App Store Metadata | Description, subtitle, keywords and review notes | Planned |
 | App Review Assistant | Prepares responses to App Review | Planned |
 | Release Precheck | Pre-submission checks | Planned |
@@ -52,6 +53,7 @@ flowchart LR
     PORT --> DIV["App Divergence<br/>vocabulary · verified renames · refactors"]
     PORT & UI --> VR["Visual Review"]
     CR["Crash Investigation & Fix"]
+    SIWA["Sign in with Apple for Websites"]
 ```
 
 ## Tools
